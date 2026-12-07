@@ -5,15 +5,13 @@ Trang bán một sản phẩm: dung dịch vệ sinh Hexacare cho bé gái 3–1
 Đây là **trang tĩnh**: HTML, CSS, JavaScript và ảnh, khoảng 1 MB. Không cần build, không có máy chủ, không có cơ sở dữ liệu, không có form. Nút mua dẫn về trang sản phẩm có sẵn trên Polome:
 `https://polome.vn/san-pham/dung-dich-ve-sinh-hexacare-be-gai-200ml`
 
-Nhánh này độc lập với nhánh `main` (landing miến gà). **Không gộp (merge) hai nhánh.**
-
 ## Lấy code
 
 ```bash
-git clone --single-branch --branch hexacare-be-gai https://github.com/qanh140303-design/mien-ga-landing.git hexacare-be-gai
+git clone https://github.com/qanh140303-design/hexacare-landing.git hexacare-be-gai
 ```
 
-Hoặc trên GitHub: chọn nhánh `hexacare-be-gai`, bấm **Code**, chọn **Download ZIP**.
+Hoặc trên GitHub: bấm **Code**, chọn **Download ZIP**.
 
 ## Đưa lên polome.vn
 

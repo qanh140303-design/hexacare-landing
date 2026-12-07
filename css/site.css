@@ -65,7 +65,7 @@ section { padding: clamp(60px, 9vw, 120px) var(--le); }
 
 /* ---------- Bốn nhịp ---------- */
 .nhip { padding: 0; background: var(--nhung); }
-.nhip__anh { height: 78vw; max-height: 560px; overflow: hidden; }
+.nhip__anh { height: 78vw; max-height: 560px; overflow: hidden; contain: paint; }
 .nhip__anh img { width: 100%; height: 130%; object-fit: cover; object-position: 50% 45%; will-change: transform; }
 .nhip__chu { padding: 44px var(--le) 60px; }
 .nhip ol { list-style: none; display: grid; gap: 20px; margin-top: 26px; }

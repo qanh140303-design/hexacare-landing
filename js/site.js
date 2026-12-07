@@ -8,27 +8,46 @@
   const tai = (u) => { const i = new Image(); i.src = u; return i; };
   const than = tai('img/than.webp'), nhan = tai('img/nhan.webp'), voi = tai('img/voi.webp'), lop = [than, nhan, voi];
   const san = () => lop.every((i) => i.complete && i.naturalWidth);
-  /* bản nhãn thu nhỏ từng nấc cho gương: thu thẳng từ ảnh lớn thì chữ bị vỡ */
-  let nho = null;
-  function nhanNho(W) {
-    if (nho && nho.W === W) return nho.c;
-    let c = nhan, w = nhan.naturalWidth, h = nhan.naturalHeight; const dich = W * 1.15;
-    while (w > dich) { const n = Math.max(dich, w / 2), t = document.createElement('canvas'); t.width = Math.round(n); t.height = Math.round(h * n / w); const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, t.width, t.height); c = t; h = t.height; w = n; if (n === dich) break; }
-    nho = { W, c }; return c;
+  /* Mỗi lớp được thu nhỏ từng nấc về đúng cỡ đang vẽ rồi giữ lại, để chữ không vỡ. Giữ ở dạng ImageBitmap: vẽ từ canvas sang canvas nặng gấp đôi (đo 2026-12-07) */
+  const kho = new Map();
+  function vua(im, W, H) {
+    const k = im.src + W; if (kho.has(k)) return kho.get(k);
+    let c = im, w = im.naturalWidth, h = im.naturalHeight;
+    do { w = Math.max(W, Math.round(w / 2)); h = Math.max(H, Math.round(h / 2)); const t = document.createElement('canvas'); t.width = w; t.height = h; const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w, h); c = t; } while (w > W || h > H);
+    kho.set(k, c); if (window.createImageBitmap) createImageBitmap(c).then((m) => { if (kho.get(k) === c) kho.set(k, m); }, () => {});
+    return c;
   }
-  /* guong = true: hình trong gương phía sau. Gương giữ nguyên trái phải, chỉ đảo trước sau, nên thấy mặt lưng chai và chữ bị ngược */
+  /* guong = true: hình trong gương phía sau. Gương giữ nguyên trái phải, chỉ đảo trước sau, nên thấy mặt lưng chai và chữ bị ngược.
+     Hình đó đúng bằng chai quay thêm nửa vòng rồi lật ngang. Nhãn được dán thành các dải hẹp uốn quanh thân */
   function veChai(cv, r, guong) {
     const W = cv.width, H = cv.height; if (!W || !H || !san()) return;
-    const hinh = guong ? nhanNho(W) : nhan, g = cv.getContext('2d'), k = (hinh.naturalWidth || hinh.width) / W, cx = W * 0.503, R = W * 0.397, mx = W * 0.4935, c = Math.cos(r);
-    g.clearRect(0, 0, W, H); g.drawImage(than, 0, 0, W, H);
-    for (let x = Math.ceil(cx - R); x < cx + R; x++) {
-      const u = (x + 0.5 - cx) / R; if (Math.abs(u) >= 0.995) continue;
-      const q = ((((guong ? Math.PI - Math.asin(u) : Math.asin(u)) - r) % TAU) + TAU + Math.PI * 3) % TAU - Math.PI; if (Math.abs(q) > 1.25) continue;
-      g.globalAlpha = kep((1 - Math.abs(u)) * 9, 0, 1);
-      g.drawImage(hinh, (cx + R * Math.sin(q)) * k, 0, Math.max(0.6, k * Math.cos(q) / Math.max(0.15, Math.sqrt(1 - u * u))), hinh.naturalHeight || hinh.height, x, 0, 1.35, H);
+    const g = cv.getContext('2d'), hinh = vua(nhan, W, H), cx = W * 0.503, R = W * 0.397, y0 = Math.floor(H * 0.37), h = Math.ceil(H * 0.53), q0 = guong ? r - Math.PI : r;
+    g.clearRect(0, 0, W, H); g.drawImage(vua(than, W, H), 0, 0);
+    g.save(); if (guong) { g.translate(cx * 2, 0); g.scale(-1, 1); }
+    const b = Math.max(2, W / 100), goc = (x) => Math.asin(kep((x - cx) / R, -1, 1)) - q0, lech = Math.round((goc(cx)) / TAU) * TAU;
+    for (let x = cx - R * 0.995; x < cx + R * 0.99; x += b) {
+      const t = goc(x) - lech, p = goc(x + b) - lech; let k = 0; if ((t + p) / 2 > Math.PI) k = -TAU; else if ((t + p) / 2 < -Math.PI) k = TAU;
+      const q1 = t + k, q2 = p + k; if (q1 > 0.95 || q2 < -0.95) continue;   // hình in chỉ phủ khoảng 54 độ mỗi bên
+      const x1 = cx + R * Math.sin(Math.max(q1, -1.3)), x2 = cx + R * Math.sin(Math.min(q2, 1.3)), m = kep((1 - Math.abs((x + b / 2 - cx) / R)) * 9, 0, 1);
+      if (x2 - x1 < 0.05) continue; if (g.globalAlpha !== m) g.globalAlpha = m;
+      g.drawImage(hinh, x1, y0, x2 - x1, h, x, y0, b + 0.3, h);
     }
-    g.globalAlpha = 1; g.save(); g.translate(mx, 0); g.scale((c < 0 ? -1 : 1) * Math.max(0.34, Math.abs(c)), 1); g.drawImage(voi, -mx, 0, W, H); g.restore();
+    g.restore(); veVoi(g, W, H, r, guong);
     if (guong) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(74, 34, 38, .3)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }   // gương cũ: tối và đục hơn
+  }
+  /* Vòi gồm lõi (không đổi khi quay), mỏ và đuôi (ngắn dần về 0 khi chĩa thẳng vào người xem, rồi dài ra phía bên kia). Số đo theo ảnh gốc rộng 460 */
+  function veVoi(g, W, H, r, guong) {
+    const im = vua(voi, W, H), k = W / 460, c = Math.cos(r), n = Math.abs(c), h = 130 * k, mx = 227 * k;
+    g.save(); g.translate(mx, 0); if (c < 0) g.scale(-1, 1);
+    if (n > 0.01) { g.drawImage(im, 272 * k, 0, 148 * k, h, 45 * k, 0, 148 * k * n, h); g.drawImage(im, 155 * k, 0, 27 * k, h, -45 * k - 27 * k * n, 0, 27 * k * n, h); }
+    g.drawImage(im, 181 * k, 0, 92 * k, h, -46 * k, 0, 92 * k, h);
+    const truoc = (guong ? 1 : -1) * Math.sin(r);   // > 0: mỏ vòi đang hướng về phía người xem
+    if (truoc > 0.08) {
+      const x = (45 + 143 * n) * k, rx = (3 + 11 * truoc) * k * (n > 0.5 ? 0.7 : 1), y = 84 * k, x1 = n < 0.25 ? x * n * 4 : x;
+      g.globalAlpha = kep(truoc * 2.5, 0, 1); g.fillStyle = '#EFE8E4'; g.beginPath(); g.ellipse(x1, y, rx, 13 * k, 0, 0, TAU); g.fill();
+      g.fillStyle = '#B5A39F'; g.beginPath(); g.ellipse(x1, y + 3 * k, rx * 0.5, 5 * k, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
+    }
+    g.restore();
   }
 
   /* ---------- Hộp nhạc ---------- */
@@ -38,8 +57,10 @@
   /* chủ đề Hồ thiên nga, Tchaikovsky (1876), đã thuộc sở hữu chung */
   const NHAC = [78, 71, 73, 74, 76, 78, 74, 78, 74, 78, 71, 74, 71, 67, 74, 71, 71, 76, 74, 73, 71, 73, 74, 76, 78];
   let rot = 0, vt = 0, tong = 0, moc = 0, not = 0, keo = null, tuQuay = !tinh, ac = null, kl = 0, thay = true;
+  let coCu = '';
   function dat() {
-    const W = hop.clientWidth, H = hop.clientHeight, u = W >= 860 ? H * 1.14 / 1935 : Math.max(W / 1080, H / 1935), w = 1080 * u, h = 1935 * u, d = Math.min(2, devicePixelRatio || 1);
+    const W = hop.clientWidth, H = hop.clientHeight, co = `${W}x${H}x${devicePixelRatio}x${san()}`; if (co === coCu) return; coCu = co; kho.clear();
+    const u = W >= 860 ? H * 1.14 / 1935 : Math.max(W / 1080, H / 1935), w = 1080 * u, h = 1935 * u, d = Math.min(2, devicePixelRatio || 1);
     Object.assign(tam.style, { width: w + 'px', height: h + 'px', left: (W - w) / 2 + 'px', top: (H - h) * 0.5 + 'px' });
     const ch = h * 0.4578, cw = ch * 460 / 1260; chai.width = Math.round(cw * d); chai.height = Math.round(ch * d);
     Object.assign(chai.style, { width: cw + 'px', height: ch + 'px', left: '50.13%', top: '77.76%' });
@@ -51,9 +72,16 @@
     const k = Math.floor(Math.abs(rot) / TAU + 0.12) % LOI.length;
     if (k !== kl) { kl = k; loi.classList.add('an'); setTimeout(() => { loi.textContent = LOI[kl]; loi.classList.remove('an'); }, 180); }
   }
-  function moTieng() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { /* máy không có âm thanh: bỏ qua */ } }
+  /* Safari trên iPhone, iPad chỉ cho phát tiếng khi âm thanh được tạo và bật ngay trong lúc chạm, nên không được tạo sẵn.
+     Máy khác thì tạo sẵn lúc mở trang, vì bước này có thể làm đứng hình nửa giây nếu để tới lúc chạm */
+  const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function taoTieng() { try { if (!ac || ac.state === 'closed') ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* máy không có âm thanh: bỏ qua */ } }
+  function moTieng() {
+    taoTieng(); if (!ac || ac.state === 'running') return;
+    try { const q = ac.resume(); if (q) q.catch(() => {}); const n = ac.createBufferSource(); n.buffer = ac.createBuffer(1, 1, 22050); n.connect(ac.destination); n.start(0); } catch (e) { /* chưa được phép phát: lần chạm sau thử lại */ }
+  }
   function ting(n) {
-    if (!ac) return; const t = ac.currentTime, f = 440 * 2 ** ((n - 57) / 12);
+    if (!ac || ac.state !== 'running') return; const t = ac.currentTime, f = 440 * 2 ** ((n - 57) / 12);
     for (const [m, a, d] of [[1, 0.2, 1.7], [2, 0.065, 0.9], [4.02, 0.04, 0.35]]) {
       const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * m;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + d);
@@ -69,9 +97,11 @@
     ve();
   }
   const goc = (e) => { const r = quay.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
+  /* Chạm vào tay quay là chỉ quay, không cuộn trang. Đã thử cho vuốt dọc cuộn trang: đang quay mà trang bị nhảy, người dùng yêu cầu bỏ (2026-12-07) */
   quay.addEventListener('pointerdown', (e) => { quay.setPointerCapture(e.pointerId); keo = goc(e); tuQuay = false; vt = 0; moc = tong; moTieng(); quay.classList.add('da'); });
   quay.addEventListener('pointermove', (e) => { if (keo === null) return; const g = goc(e); let d = g - keo; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; keo = g; vt = kep(d, -0.3, 0.3); xoay(d, true); });
   for (const t of ['pointerup', 'pointercancel']) quay.addEventListener(t, () => { keo = null; });
+  for (const t of ['touchstart', 'touchend', 'pointerup', 'click']) quay.addEventListener(t, moTieng, { passive: true });   // mỗi đời Safari nhận một sự kiện khác nhau là "người dùng đã chạm"
   quay.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.35, ArrowUp: 0.35, ArrowLeft: -0.35, ArrowDown: -0.35 }[e.key]; if (d) { e.preventDefault(); tuQuay = false; moTieng(); quay.classList.add('da'); xoay(d, true); } });
   let truoc = 0;
   function khung(t) {
@@ -79,7 +109,7 @@
     if (thay && !document.hidden) { if (tuQuay) xoay(0.011 * dt, false); else if (keo === null && Math.abs(vt) > 0.002) { vt *= 0.965 ** dt; xoay(vt * dt, true); } }
     requestAnimationFrame(khung);
   }
-  new IntersectionObserver((e) => { thay = e[0].isIntersecting; }).observe(hop);
+  new IntersectionObserver((e) => { thay = e[e.length - 1].intersectionRatio > 0.4; }, { threshold: [0, 0.4, 0.41, 1] }).observe(hop);
 
   /* ---------- Cuộn: thanh mua, ảnh máy nhạc, chai cuối trang ---------- */
   function cuon() {
@@ -133,5 +163,11 @@
   }
   $('button', moi).addEventListener('click', () => { tat = true; try { sessionStorage.setItem('hx-moi', '0'); } catch (e) { /* bỏ qua */ } });
 
-  lop.forEach((i) => i.addEventListener('load', () => { if (san()) dat(); })); addEventListener('resize', dat); dat(); requestAnimationFrame(khung); chay();
+  lop.forEach((i) => i.addEventListener('load', () => { if (san()) dat(); })); addEventListener('resize', dat); dat(); chay();
+  /* vẽ xong màn đầu mới tạo âm thanh, rồi mới cho chai tự quay: lúc máy bận thì chưa có gì đang chuyển động để thấy khựng */
+  requestAnimationFrame(() => setTimeout(() => { if (!apple) taoTieng(); requestAnimationFrame(khung); }, 0));
+  /* các ảnh bên dưới: tải và giải mã sẵn từng ảnh khi trang đã xong màn đầu, để lúc vuốt tới không phải chờ */
+  addEventListener('load', () => setTimeout(async () => {
+    for (const i of $$('img[loading=lazy]')) { i.loading = 'eager'; try { await i.decode(); } catch (e) { /* ảnh lỗi: bỏ qua */ } await new Promise((r) => setTimeout(r, 120)); }
+  }, 600));
 })();

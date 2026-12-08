@@ -2,7 +2,7 @@
 
 Trang bán bốn loại dung dịch vệ sinh Hexacare 200ml: Hồng dịu ẩm, Cam dịu mùi, Xanh dịu ngứa và chai cho bé gái 3–12 tuổi. Mỗi chai 195.000₫, bán tại polome.vn.
 
-Đây là **trang tĩnh**: HTML, CSS, JavaScript và ảnh, khoảng 2 MB. Không cần build, không có máy chủ, không có cơ sở dữ liệu, không có form. Nút mua dẫn về hai trang sản phẩm có sẵn trên Polome:
+Đây là **trang tĩnh**: HTML, CSS, JavaScript và ảnh, khoảng 1,4 MB. Không cần build, không có máy chủ, không có cơ sở dữ liệu. Nút mua dẫn về hai trang sản phẩm có sẵn trên Polome:
 
 - Ba chai người lớn: `https://polome.vn/san-pham/dung-dich-ve-sinh-hexacare-phap-200ml`
 - Chai bé gái: `https://polome.vn/san-pham/dung-dich-ve-sinh-hexacare-be-gai-200ml`
@@ -43,7 +43,14 @@ app.get('/hexacare-be-gai', (req, res) => res.redirect(301, '/hexacare/#be'));
 
 Nếu đặt trang ở đường dẫn khác, sửa `https://polome.vn/hexacare/` trong phần `<head>` của `index.html` (canonical, `og:url`, `og:image`).
 
-**Nên bật gzip hoặc brotli cho file `.js`.** Thư viện 3D nặng khoảng 700 KB, nén còn khoảng 180 KB.
+**Nên bật gzip hoặc brotli cho file `.js`.** Thư viện 3D nặng khoảng 535 KB, nén còn khoảng 137 KB.
+
+## Form để lại số và đánh giá
+
+- **Form "Gọi lại cho tôi"** gửi số tới cổng có sẵn của Polome: `POST /api/cskh/callback` với `{ phone, productId, page }`, giống nút "Để lại số, shop gọi lại tư vấn" trên trang sản phẩm. Trang này không lưu số ở đâu khác. Chỉ gửi khi trang nằm trên polome.vn; nơi khác form báo là bản xem thử.
+- **Đánh giá trên Polome** (`GET /api/cskh/reviews`) tự thêm vào phần lời khách khi có bài đã duyệt.
+- Nếu Polome có chính sách CSP hoặc đổi hai đường dẫn trên, sửa trong `js/tu-van.js`.
+- **Sau khi deploy, nhờ shop thử một số của mình** và xem yêu cầu có vào mục gọi lại trong quản trị không.
 
 ## Kiểm tra sau khi deploy
 
@@ -70,4 +77,5 @@ Sửa file CSS hoặc JS xong, tăng số `?v=` của file đó trong `index.htm
 - **Đánh giá:** 4,4/5 và 92 đánh giá là của chai bé gái trên amazon.fr, mã B0DTJTNC7R, đọc ngày 07/12/2026. Không gán cho ba chai còn lại, không thêm nhận xét tự viết.
 - **Công dụng và thành phần** lấy theo tài liệu sản phẩm của hãng. Trước khi chạy quảng cáo, nên đối chiếu với phiếu công bố mỹ phẩm của từng chai, nhất là các câu "làm giảm ngứa", "hỗ trợ giảm phản ứng viêm" và "kháng khuẩn".
 - **Hình ảnh:** chai dựng từ ảnh của hãng. Phông nền và hoa quả dựng bằng AI.
-- Thư viện 3D là three.js 0.180, giấy phép MIT (`js/three-LICENSE.txt`).
+- **Giấy công bố** của bốn chai mở file PDF trên hai trang sản phẩm Polome.
+- `js/three-gon.js` là three.js 0.180 đã bỏ phần không dùng, giấy phép MIT (`js/three-LICENSE.txt`).

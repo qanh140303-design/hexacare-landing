@@ -1,5 +1,5 @@
 /* Bàn xoay 3D bốn chai. Vuốt ngang: bàn xoay theo tay. Để yên: tự quay sang chai kế. */
-import * as T from './three.module.min.js';
+import * as T from './three-gon.js';
 
 const D = window.HX4, $ = (s, g = document) => g.querySelector(s), $$ = (s, g = document) => [...g.querySelectorAll(s)];
 const kep = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), tron = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, N = D.chai.length;
@@ -41,7 +41,7 @@ function dungCanh() {
   const pm = new T.PMREMGenerator(R); C.environment = pm.fromScene(ph, .035).texture; pm.dispose();
   const nangC = new T.DirectionalLight(0xfff4ea, .95); nangC.position.set(-6, 6, 4.5); C.add(nangC, new T.HemisphereLight(0xffffff, 0xd9c6d2, .42));
 
-  const quan = new T.LoadingManager(), nap = new T.TextureLoader(quan), napSau = new T.TextureLoader(), anh = (u, sau) => { const t = (sau ? napSau : nap).load(u, () => { R.initTexture(t); }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const quan = new T.LoadingManager(), nap = new T.TextureLoader(quan), napSau = new T.TextureLoader(), anh = (u, sau) => { const t = (sau ? napSau : nap).load(u, () => { R.initTexture(t); t.userData.luc = performance.now(); }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 
   /* Khối chai: dáng đo từ ảnh thật, mặt trước dán ảnh thật, mặt sau là thân trơn (nửa phải của ảnh) */
   function khoiChai(c) {
@@ -60,11 +60,11 @@ function dungCanh() {
 
   /* bóng soi chỉ hiện trên mặt bàn */
   R.localClippingEnabled = true; const cat = new T.Plane(new T.Vector3(0, 1, 0), .62), ban = new T.Group(); C.add(ban); const K = D.chai.map((c, i) => {
-    const t = anh(`img/da-${c.ma}.webp`), vl = new T.MeshPhysicalMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .3, color: 0xffffff, roughness: .38, clearcoat: .8, clearcoatRoughness: .14, envMapIntensity: .5 }), o = new T.Group(), xoay = new T.Group(), ge = khoiChai(c); xoay.add(new T.Mesh(ge, vl));
+    const t = anh(`img/da-${c.ma}.webp`, i > 0), vl = new T.MeshPhysicalMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .3, color: 0xffffff, roughness: .38, clearcoat: .8, clearcoatRoughness: .14, envMapIntensity: .5 }), o = new T.Group(), xoay = new T.Group(), ge = khoiChai(c); xoay.add(new T.Mesh(ge, vl));
     if (c.dang.voi) { const s = new T.Shape(c.dang.voi.map(([x, y]) => new T.Vector2(x, y))), gv = new T.ExtrudeGeometry(s, { depth: .12, bevelEnabled: true, bevelThickness: .045, bevelSize: .012, bevelSegments: 4, curveSegments: 6 }); gv.translate(0, 0, -.06); xoay.add(new T.Mesh(gv, new T.MeshPhysicalMaterial({ color: 0xf6f3f5, roughness: .32, clearcoat: .7, clearcoatRoughness: .2, envMapIntensity: .55, emissive: 0xffffff, emissiveIntensity: .12 }))); }
     const guong = xoay.clone(); guong.scale.y = -1; guong.traverse((m) => { if (m.isMesh) { m.material = new T.MeshBasicMaterial({ map: m.material.map, color: m.material.map ? 0xe4dde1 : 0xe9e4e7, side: T.BackSide, clippingPlanes: [cat] }); m.renderOrder = -2; } });
     const bong = new T.Mesh(new T.PlaneGeometry(2.3, 1.7), new T.MeshBasicMaterial({ map: bongT, transparent: true, opacity: .5, depthWrite: false, color: new T.Color(c.dam).multiplyScalar(.5) })); bong.rotation.x = -Math.PI / 2; bong.position.set(.16, .012, .04); bong.renderOrder = 1;
-    o.add(xoay, guong, bong); ban.add(o); return { o, xoay, guong, c };
+    o.add(xoay, guong, bong); ban.add(o); return { o, xoay, guong, c, t };
   });
 
   /* bàn xoay hai tầng, mặt hơi trong để soi bóng chai */
@@ -76,7 +76,7 @@ function dungCanh() {
 
   /* hoa quả: mỗi thế giới một bộ. vào: bay từ hai bên vào khi chai tới trước; ra: bay đi */
   const bay = [];
-  D.chai.forEach((c, i) => { const ts = [0, 1, 2, 3].map((k) => anh(`img/${c.hoa}-${k + 1}.webp`, i > 0)); D.choHoa.forEach((h, k) => { const t = ts[h.a], s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, rotation: h.q })); s.renderOrder = h.z > 2.2 ? 5 : 0; C.add(s); bay.push({ s, i, h, t, k }); }); });
+  D.chai.forEach((c, i) => { const ts = [0, 1, 2, 3].map((k) => anh(`img/${c.hoa}-${k + 1}.webp`, true)); D.choHoa.forEach((h, k) => { const t = ts[h.a], s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, rotation: h.q })); s.renderOrder = h.z > 2.2 ? 5 : 0; C.add(s); bay.push({ s, i, h, t, k }); }); });
   /* giọt gel và bong bóng */
   const giotVl = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { mau: { value: new T.Color() } },
     vertexShader: 'varying vec3 n; varying vec3 e; void main(){ n = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.); e = normalize(-q.xyz); gl_Position = projectionMatrix * q; }',
@@ -91,22 +91,23 @@ function dungCanh() {
     cam.userData.z = 2.92 * H / (caoChai * 2 * Math.tan(cam.fov * Math.PI / 360)) + RK; cam.userData.lechX = rong ? 170 : 0; cam.userData.chan = chan; cam.updateProjectionMatrix();
     const rb = RK + .82; mat.scale.set(rb, 1, rb); de.scale.set(rb + .32, 1, rb + .32); vien.scale.set(rb - .12, rb - .12, 1); bongDe.scale.set(rb * 3.1, rb * 2.6, 1);
   }
-  let tl = Math.min(devicePixelRatio || 1, 2), cham = 0, dem = 0, hienLuc = 1e9; R.setPixelRatio(tl);
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  /* Chọn độ nét một lần, trước khi hiện. Không dựa vào số hình mỗi giây: iPhone tiết kiệm pin luôn chạy 30 hình/giây dù máy khoẻ */
+  const thu = () => { const gl = R.getContext(), m = new Uint8Array(4), do1 = () => { const a = performance.now(); ve3(a, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, m); return performance.now() - a; }; do1(); if (Math.min(do1(), do1()) > 26 && R.getPixelRatio() > 1.4) { R.setPixelRatio(1.4); co(); } };
   const VT = new T.Vector3();
   ve3 = (t, dt) => {
-    if (dt && t > hienLuc + 2500) { cham += dt; if (++dem === 30) { const tb = cham / dem; dem = cham = 0; if (tb > 23 && tl > 1.1) { tl = Math.max(1.1, tl - .4); R.setPixelRatio(tl); co(); } } }   // máy yếu thì tự giảm độ nét
     const lac = it ? 0 : Math.sin(t / 2600) * .26, u = cam.userData; chuotM = tron(chuotM, chuot, .06); cam.position.set(lac + chuotM * .9, 1.95, u.z); cam.lookAt(0, 1.2, 0); cam.updateMatrixWorld();
     /* dời khung để chân chai trước nằm đúng chỗ */
     VT.set(0, 0, RK).project(cam); const y = (1 - VT.y) / 2 * H; cam.setViewOffset(W, H, u.lechX, y + (cam.view && cam.view.enabled ? cam.view.offsetY : 0) - u.chan, W, H);
     const a = Math.floor(p), r = p - a, A = mau[gt(a)], B = mau[gt(a + 1)], e = r * r * (3 - 2 * r); matBan.color.copy(A.s).lerp(B.s, e); matDe.color.copy(A.s).lerp(B.s, e).multiplyScalar(.9); bongDe.material.color.copy(tam.copy(A.d).lerp(B.d, e)).multiplyScalar(.55); giotVl.uniforms.mau.value.copy(A.n).lerp(B.n, e); C.fog.color.copy(A.n).lerp(B.n, e); C.fog.near = u.z - RK * .75; C.fog.far = u.z + RK * 1.55; vien.rotation.z = -p * TAU / N;
-    K.forEach((k, i) => { const d = xa(i, p), g = d * TAU / N; k.o.position.set(Math.sin(g) * RX, 0, Math.cos(g) * RK); const q = Math.sin(g) * .98 + (it ? 0 : Math.sin(t / 1900 + i) * .09) + (Math.abs(d) < .6 ? -v * .05 : 0); k.xoay.rotation.y = q; k.guong.rotation.y = q; });
-    bay.forEach(({ s, i, h, t: tx, k }) => { const d = xa(i, p), w = kep(1 - Math.abs(d) * 1.35), im = tx.image; s.visible = w > .001 && !!im; if (!s.visible) return; const m = w * w * (3 - 2 * w), ben = Math.sign(h.x) || 1, bien = rongNhin * (u.z - h.z) / u.z, nhip = it ? 0 : Math.sin(t / (1500 + k * 210) + k * 2); s.position.set(h.x * bien + ben * (1 - m) * 2.6 - d * 1.2, h.y + (1 - m) * (k % 2 ? 1.1 : -.7) + nhip * .06, h.z); const c = h.c * (.55 + .45 * m); s.scale.set(c * im.width / im.height, c, 1); s.material.opacity = kep(m * 1.6); s.material.rotation = h.q + d * 1.7 * ben + nhip * .05; });
+    K.forEach((k, i) => { const d = xa(i, p), g = d * TAU / N; k.o.position.set(Math.sin(g) * RX, 0, Math.cos(g) * RK); const q = Math.sin(g) * .98 + (it ? 0 : Math.sin(t / 1900 + i) * .09) + (Math.abs(d) < .6 ? -v * .05 : 0); k.xoay.rotation.y = q; k.guong.rotation.y = q; const l = k.t.userData.luc, m = l ? kep((t - l) / 450) : 0; k.o.visible = !!l; k.o.scale.setScalar(i ? .86 + .14 * m * (2 - m) : 1); });
+    bay.forEach(({ s, i, h, t: tx, k }) => { const d = xa(i, p), w = kep(1 - Math.abs(d) * 1.35), im = tx.image; s.visible = w > .001 && !!im; if (!s.visible) return; const m = w * w * (3 - 2 * w), ben = Math.sign(h.x) || 1, bien = rongNhin * (u.z - h.z) / u.z, nhip = it ? 0 : Math.sin(t / (1500 + k * 210) + k * 2); s.position.set(h.x * bien + ben * (1 - m) * 2.6 - d * 1.2, h.y + (1 - m) * (k % 2 ? 1.1 : -.7) + nhip * .06, h.z); const c = h.c * (.55 + .45 * m); s.scale.set(c * im.width / im.height, c, 1); s.material.opacity = kep(m * 1.6) * kep((t - tx.userData.luc) / 450); s.material.rotation = h.q + d * 1.7 * ben + nhip * .05; });
     giot.forEach(({ m, g }, k) => { const n = it ? 0 : t / 1000; m.position.set(g.x * rongNhin * (u.z - g.z) / u.z - Math.sin(p * TAU / N + k) * .25, g.y + Math.sin(n / (1.6 + k * .13) + k) * .11, g.z); const s = g.c * (1 + Math.sin(n * 1.3 + k * 1.7) * .04); m.scale.set(s, s * (1 + .05 * Math.sin(n * 2 + k)), s); });
     R.render(C, cam);
   };
   C.fog = new T.Fog(0xffffff, 8, 20); co(); new ResizeObserver(() => { const w = san.clientWidth, h = san.clientHeight; if (w !== W || h !== H) co(); }).observe(san);
-  let con = 0; quan.onError = (u) => { if (u.includes('/da-')) { con = 1; ve3 = null; } }; quan.onLoad = () => { if (con++ || !ve3) return; hienLuc = performance.now(); ve3(performance.now(), 0); requestAnimationFrame(() => { document.documentElement.classList.add('co-3d'); }); };
-  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ve3 = null; document.documentElement.classList.remove('co-3d'); });
+  let con = 0; quan.onError = (u) => { if (u.includes('/da-')) { con = 1; ve3 = null; napChai(); } }; quan.onLoad = () => { if (con++ || !ve3) return; thu(); ve3(performance.now(), 0); requestAnimationFrame(() => { document.documentElement.classList.add('co-3d'); napNen(); }); };
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ve3 = null; napChai(); document.documentElement.classList.remove('co-3d'); });
 }
 
 /* ---------- Khung hình chung ---------- */
@@ -121,7 +122,10 @@ function khung(t) {
   chuNen.forEach((e, i) => { const d = xa(i, p); ghi(e, 'visibility', Math.abs(d) < .99 ? 'visible' : 'hidden'); ghi(e, 'transform', `translate3d(calc(-50% + ${(d * W * 1.12).toFixed(1)}px),0,0)`); });
   if (ve3) ve3(t, dt); else du.forEach((e, i) => { const d = xa(i, p); e.style.visibility = Math.abs(d) < 1.3 ? 'visible' : 'hidden'; e.style.transform = `translate3d(calc(-50% + ${d * W * .62}px),${Math.abs(d) * -34}px,0) scale(${1 - Math.min(1, Math.abs(d)) * .3})`; });
 }
-let sanNen = false; addEventListener('load', () => setTimeout(() => Promise.all($$('.nen img').map((i) => i.decode().catch(() => {}))).then(() => { sanNen = true; }), 900));
+/* Ảnh chưa cần ngay thì tải sau: phông của ba chai kia khi bàn 3D đã hiện, ba ảnh chai phẳng khi máy không chạy được 3D */
+const nap = (g) => $$('[data-src], [data-srcset]', g).forEach((e) => { if (e.dataset.srcset) { e.srcset = e.dataset.srcset; e.removeAttribute('data-srcset'); } if (e.dataset.src) { e.src = e.dataset.src; e.removeAttribute('data-src'); } });
+let sanNen = false, daNen = false; const napNen = () => { if (daNen) return; daNen = true; nap($('.nen')); Promise.all($$('.nen img').map((i) => i.decode().catch(() => {}))).then(() => { sanNen = true; }); }, napChai = () => { nap($('.du-phong')); napNen(); };
+setTimeout(() => { if (!document.documentElement.classList.contains('co-3d')) napChai(); }, 6000); san.addEventListener('pointerdown', () => { if (!document.documentElement.classList.contains('co-3d')) napChai(); }, { once: true });
 W = san.clientWidth; H = san.clientHeight; new IntersectionObserver((L) => { thay = L[0].isIntersecting; }, { threshold: .05 }).observe(san);
 requestAnimationFrame(khung); setTimeout(() => { $('#goi-vuot').hidden = true; }, 6500);
-try { dungCanh(); } catch (e) { console.warn('Không dựng được 3D, dùng ảnh phẳng', e); ve3 = null; }
+try { dungCanh(); } catch (e) { console.warn('Không dựng được 3D, dùng ảnh phẳng', e); ve3 = null; napChai(); }

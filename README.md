@@ -58,7 +58,7 @@ Nếu đặt trang ở đường dẫn khác, sửa `https://polome.vn/hexacare/
 - Để yên: khoảng 6 giây bàn tự quay sang chai kế. Nút tròn bên phải dừng và cho quay lại.
 - Chạm một chai trong bảng so sánh: trang nhảy tới phần chi tiết của chai đó.
 - Bấm mua ở **cả bốn chai**. Với ba chai người lớn, xem trang sản phẩm trên Polome có cho chọn đúng loại không.
-- Bấm "Zalo", "0393 266 266" và "Phiếu công bố chai bé gái".
+- Bấm "Zalo", "0393 226 266" và "Phiếu công bố chai bé gái".
 - Dán link vào Zalo hoặc Facebook để xem ảnh xem trước.
 
 Máy không chạy được 3D thì trang tự chuyển sang ảnh phẳng, vẫn vuốt và tự đổi chai.

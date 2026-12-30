@@ -16,7 +16,7 @@
         if (that) { const r = await fetch(API + '/callback', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, productId: f.dataset.sp || '', page: location.pathname }) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw Error(j.msg || ''); if (j.msg) loiNhan = j.msg; }
         else { await new Promise((z) => setTimeout(z, 400)); loiNhan = 'Đây là bản xem thử nên số chưa được gửi đi. Khi trang chạy trên polome.vn, shop nhận số ngay trong mục gọi lại.'; }
         const x = $('#tu-van .xong'); $('p', x).textContent = loiNhan; f.hidden = true; x.hidden = false; $('h3', x).focus();
-      } catch (er) { bao((er.message && !/fetch|network|load failed/i.test(er.message) ? er.message : 'Chưa gửi được.') + ' Bạn gọi 0393 266 266 giúp shop nhé.'); nut.disabled = false; nut.textContent = chu; }
+      } catch (er) { bao((er.message && !/fetch|network|load failed/i.test(er.message) ? er.message : 'Chưa gửi được.') + ' Bạn gọi 0393 226 266 giúp shop nhé.'); nut.disabled = false; nut.textContent = chu; }
     });
   }
 
